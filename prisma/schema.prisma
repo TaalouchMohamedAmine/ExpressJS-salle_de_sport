@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Gender {
+  M
+  F
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+model Member {
+  id           Int          @id @default(autoincrement())
+  full_name    String
+  phone        String
+  email        String       @unique
+  gender       Gender
+  join_date    DateTime     @default(now())
+  memberships  Membership[]
+  payments     Payment[]
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Subscription {
+  id               Int          @id @default(autoincrement())
+  name             String
+  duration_months  Int
+  price            Float
+  memberships      Membership[]
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model Membership {
+  id               Int          @id @default(autoincrement())
+  member           Member       @relation(fields: [memberId], references: [id])
+  memberId         Int
+  subscription     Subscription @relation(fields: [subscriptionId], references: [id])
+  subscriptionId   Int
+  start_date       DateTime
+  end_date         DateTime
+  is_active        Boolean      @default(true)
+  payments         Payment[]
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([memberId, subscriptionId, start_date])
+  @@index([is_active])
+  @@index([end_date])
+}
+
+model Payment {
+  id               Int          @id @default(autoincrement())
+  member           Member       @relation(fields: [memberId], references: [id])
+  memberId         Int
+  membership       Membership   @relation(fields: [membershipId], references: [id])
+  membershipId     Int
+  amount           Float
+  payment_method   PaymentMethod
+  payment_date     DateTime     @default(now())
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([payment_date])
+  @@index([memberId])
+}
